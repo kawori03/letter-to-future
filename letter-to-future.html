@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>３年後の自分へ</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background: #f5f4f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 2.5rem 1rem 3rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+}
+
+.title-area { text-align: center; margin-bottom: 1.6rem; }
+.title-area h1 {
+  font-family: 'Hiragino Mincho ProN','Yu Mincho',Georgia,serif;
+  font-size: 19px; font-weight: 400; letter-spacing: 0.28em;
+  color: #333; margin-bottom: 0.4rem;
+}
+.title-area p { font-size: 11px; color: #999; letter-spacing: 0.18em; line-height: 1.9; }
+
+#paper {
+  width: 100%; max-width: 500px;
+  border-radius: 1px; position: relative; overflow: hidden;
+  border: 0.5px solid #c8c8c8; background: #ffffff;
+  transition: border-color 1.6s ease;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+}
+#mood-bar {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: transparent; transition: background 1.6s ease; z-index: 2;
+}
+.paper-header {
+  padding: 1rem 2rem 0.85rem;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  background: #fafafa; border-bottom: 0.5px solid #e0e0e0;
+  transition: background 1.6s ease, border-color 1.6s ease;
+}
+.date-block {
+  font-family: 'Hiragino Mincho ProN','Yu Mincho',Georgia,serif;
+  font-size: 12px; letter-spacing: 0.1em; line-height: 1.9;
+  color: #999; transition: color 1.6s ease;
+}
+.date-block .future { font-size: 10px; opacity: 0.65; display: block; }
+#mood-label {
+  font-size: 11px; letter-spacing: 0.1em;
+  padding: 0.18rem 0.7rem; border-radius: 20px;
+  opacity: 0; min-width: 58px; text-align: center;
+  transition: all 1.6s ease;
+}
+.paper-body { position: relative; padding: 1.4rem 2rem 1.4rem 2.8rem; }
+#ruled-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom, transparent, transparent 31px, #e8e8e8 31px, #e8e8e8 32px
+  );
+  background-position: 0 1.4rem;
+  transition: background-image 1.6s ease;
+}
+#textarea {
+  width: 100%; min-height: 300px;
+  background: transparent; border: none; outline: none; resize: none;
+  font-family: 'Hiragino Mincho ProN','Yu Mincho',Georgia,serif;
+  font-size: 15px; line-height: 2.133em; color: #222;
+  position: relative; z-index: 1; letter-spacing: 0.02em;
+  transition: color 1.6s ease;
+}
+#textarea::placeholder { color: #bbb; font-style: italic; }
+.paper-footer {
+  padding: 0.75rem 2rem 1.1rem;
+  border-top: 0.5px solid #e0e0e0; background: #fafafa;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  transition: background 1.6s ease, border-color 1.6s ease;
+}
+#counter { font-size: 11px; color: #aaa; letter-spacing: 0.05em; flex-shrink: 0; transition: color 1.6s ease; }
+#counter.over { color: #b03020 !important; }
+.btn-group { display: flex; gap: 8px; }
+#send-btn {
+  border: none; border-radius: 2px; padding: 0.6rem 1.4rem;
+  font-size: 12px; letter-spacing: 0.2em; cursor: pointer;
+  color: #fff; background: #4a7ab8;
+  transition: opacity 0.2s, transform 0.1s;
+}
+#send-btn:hover { opacity: 0.84; }
+#send-btn:active { transform: scale(0.97); }
+#send-btn:disabled { opacity: 0.3; cursor: default; }
+#burn-btn {
+  border: none; border-radius: 2px; padding: 0.6rem 1.2rem;
+  font-size: 12px; letter-spacing: 0.2em; cursor: pointer;
+  color: #fff; background: #b04828;
+  transition: opacity 0.2s, transform 0.1s;
+}
+#burn-btn:hover { opacity: 0.84; }
+#burn-btn:active { transform: scale(0.97); }
+#burn-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* 完了画面 */
+#done {
+  display: none; text-align: center; padding: 3rem 1rem;
+  max-width: 500px; width: 100%;
+  animation: fadeUp 1s ease forwards;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(14px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+#done p {
+  font-family: 'Hiragino Mincho ProN','Yu Mincho',Georgia,serif;
+  font-size: 16px; color: #666;
+  line-height: 2.4; margin-bottom: 2rem; letter-spacing: 0.1em;
+}
+#restart-btn {
+  background: transparent; border: 0.5px solid #ccc;
+  border-radius: 1px; padding: 0.5rem 1.6rem; font-size: 12px;
+  color: #999; cursor: pointer; letter-spacing: 0.16em;
+  transition: background 0.2s;
+}
+#restart-btn:hover { background: #f0f0f0; }
+
+/* ツバメ */
+#bird-stage { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
+.bird-scene {
+  position: absolute;
+  animation: swallowFly 2.6s cubic-bezier(0.22,0.61,0.36,1) forwards;
+}
+@keyframes swallowFly {
+  0%   { transform: translate(0,0)       scale(1)    rotate(0deg);   opacity:1; }
+  15%  { transform: translate(20px,-50px)  scale(1.08) rotate(-6deg);  opacity:1; }
+  40%  { transform: translate(60px,-160px) scale(0.9)  rotate(-10deg); opacity:1; }
+  70%  { transform: translate(120px,-290px)scale(0.7)  rotate(-14deg); opacity:0.7; }
+  100% { transform: translate(200px,-430px)scale(0.38) rotate(-20deg); opacity:0; }
+}
+
+/* 手品炎 */
+#overlay { position: fixed; inset: 0; pointer-events: none; z-index: 400; overflow: hidden; }
+.magic-flash {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, #fff8e0 0%, #ffcc00 40%, #ff6600 70%, transparent 100%);
+  animation: flashPop 0.55s ease-out forwards;
+}
+@keyframes flashPop {
+  0%   { transform:scale(0);   opacity:1; }
+  35%  { transform:scale(1.4); opacity:1; }
+  70%  { transform:scale(1.1); opacity:0.7; }
+  100% { transform:scale(0.6); opacity:0; }
+}
+.magic-flame {
+  position: absolute;
+  border-radius: 50% 50% 30% 30% / 60% 60% 40% 40%;
+  transform-origin: bottom center;
+  animation: flameTongue 0.7s ease-out forwards;
+}
+@keyframes flameTongue {
+  0%   { transform:scaleY(0) scaleX(1);     opacity:1; }
+  25%  { transform:scaleY(1.2) scaleX(0.9); opacity:1; }
+  60%  { transform:scaleY(0.9) scaleX(0.7); opacity:0.7; }
+  100% { transform:scaleY(0) scaleX(0.4);   opacity:0; }
+}
+.magic-smoke {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, rgba(160,160,150,0.7) 0%, transparent 70%);
+  animation: smokeRise 1.1s ease-out forwards;
+}
+@keyframes smokeRise {
+  0%   { transform:translateY(0)     scale(0.3); opacity:0.8; }
+  50%  { transform:translateY(-40px) scale(1);   opacity:0.5; }
+  100% { transform:translateY(-90px) scale(1.6); opacity:0; }
+}
+.magic-spark {
+  position: absolute; border-radius: 50%;
+  animation: sparkShoot linear forwards;
+}
+@keyframes sparkShoot {
+  0%   { transform:translate(0,0) scale(1); opacity:1; }
+  100% { transform:translate(var(--sx),var(--sy)) scale(0); opacity:0; }
+}
+@keyframes paperVanish {
+  0%   { opacity:1; transform:scale(1);    filter:brightness(1); }
+  20%  { opacity:1; transform:scale(1.01); filter:brightness(1.4) saturate(0.5); }
+  55%  { opacity:0.5; transform:scale(0.98);filter:brightness(0.7) saturate(0); }
+  100% { opacity:0; transform:scale(0.95); filter:brightness(0) saturate(0); }
+}
+.vanishing { animation: paperVanish 1.0s ease forwards; }
+</style>
+</head>
+<body>
+
+<div class="title-area">
+  <h1>３年後の自分へ</h1>
+  <p>今日の気持ちを、未来のあなたへ届けます<br>
+  <span style="opacity:0.55" id="future-label"></span></p>
+</div>
+
+<div id="paper">
+  <div id="mood-bar"></div>
+  <div class="paper-header">
+    <div class="date-block">
+      <span id="date-today"></span>
+      <span class="future" id="date-future"></span>
+    </div>
+    <div id="mood-label"></div>
+  </div>
+  <div class="paper-body">
+    <div id="ruled-bg"></div>
+    <textarea id="textarea" placeholder="３年後の自分へ。今日、私は…"></textarea>
+  </div>
+  <div class="paper-footer">
+    <span id="counter">0 / 500</span>
+    <div class="btn-group">
+      <button id="burn-btn" disabled>燃やす 🔥</button>
+      <button id="send-btn" disabled>投　函</button>
+    </div>
+  </div>
+</div>
+
+<div id="done">
+  <div id="done-icon" style="margin:0 auto 2rem;width:56px;opacity:0.5">
+    <svg width="56" height="48" viewBox="0 0 56 48">
+      <path d="M28 8 C20 8 8 16 8 28 C8 38 18 46 28 46 C38 46 48 38 48 28 C48 16 36 8 28 8Z"
+        fill="none" stroke="#8ab" stroke-width="1"/>
+      <path d="M22 28 L26 32 L34 22" stroke="#8ab" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <p id="done-msg"></p>
+  <button id="restart-btn">もう一通、書く</button>
+</div>
+
+<div id="bird-stage"></div>
+<div id="overlay"></div>
+
+<script>
+/* ── 日付 ── */
+const WEEKS = ['日','月','火','水','木','金','土'];
+const now = new Date();
+const y = now.getFullYear(), mo = now.getMonth()+1, d = now.getDate();
+const fy = y + 3;
+document.getElementById('date-today').textContent = `${y}年${mo}月${d}日（${WEEKS[now.getDay()]}）`;
+document.getElementById('date-future').textContent = `→ ${fy}年${mo}月${d}日に届きます`;
+document.getElementById('future-label').textContent = `この手紙は ${fy}年${mo}月${d}日に開封されます`;
+
+/* ── テーマ ── */
+const THEMES = {
+  neutral:  { border:'#c8c8c8', line:'#e8e8e8', ink:'#222',    accent:'#aaa',    hBg:'#fafafa', hBorder:'#e0e0e0', bar:'transparent', label:'',       lBg:'transparent',           lColor:'#aaa'    },
+  sad:      { border:'#8ab0d8', line:'#c8ddf0', ink:'#1a2a3e', accent:'#5a78a8', hBg:'#edf2f8', hBorder:'#a8c8e8', bar:'#6088b8',     label:'かなしい', lBg:'rgba(96,136,184,0.15)', lColor:'#3a5888' },
+  happy:    { border:'#e098c0', line:'#f4d0e0', ink:'#3a1828', accent:'#c06080', hBg:'#fdf0f6', hBorder:'#e8b0d0', bar:'#d870a8',     label:'たのしい', lBg:'rgba(216,112,168,0.15)',lColor:'#b04878' },
+  dark:     { border:'#707068', line:'#a8a8a0', ink:'#0e0e0c', accent:'#505048', hBg:'#d8d8d4', hBorder:'#909088', bar:'#484840',     label:'くらい',   lBg:'rgba(72,72,64,0.22)',   lColor:'#303028' },
+  angry:    { border:'#e0a090', line:'#f0d0c8', ink:'#3a1410', accent:'#b06050', hBg:'#fdf0ee', hBorder:'#e8b0a0', bar:'#c87060',     label:'つらい',   lBg:'rgba(200,112,96,0.15)', lColor:'#983828' },
+  energetic:{ border:'#d4aa00', line:'#f5e580', ink:'#2a2000', accent:'#a07800', hBg:'#fffbe0', hBorder:'#e8d040', bar:'#e0b800',     label:'やる気！', lBg:'rgba(224,184,0,0.18)',  lColor:'#806000' },
+};
+
+/* ── キーワード ── */
+const KW = {
+  sad:      ['悲しい','かなしい','寂しい','さみしい','淋しい','泣','涙','切ない','せつない','悔しい','後悔','失った','会いたい','いなくなった','離れ','さよなら','ひとり','一人','孤独','誰もいない','胸が痛','心が痛','恋しい'],
+  happy:    ['楽しい','たのしい','嬉しい','うれしい','幸せ','しあわせ','最高','よかった','ありがとう','感謝','笑','笑顔','好き','大好き','素敵','すてき','きれい','美しい','ときめ','元気','希望','楽しみ','ハッピー','わくわく'],
+  dark:     ['消えたい','死にたい','終わりたい','もう無理','限界','疲れた','つかれた','何もしたくない','虚しい','むなしい','空虚','絶望','先が見えない','どうせ','意味がない','ダメだ','だめだ','不安','怖い','憂鬱','ゆううつ','落ち込'],
+  angry:    ['むかつく','腹が立つ','怒り','怒った','許せない','ゆるせない','嫌い','きらい','うんざり','ストレス','イライラ','いらいら','ひどい','裏切','信じられない','ありえない'],
+  energetic:['頑張','がんば','やる気','気合','一生懸命','いっしょうけんめい','本気','ほんき','全力','ぜんりょく','挑戦','ちょうせん','負けない','まけない','やってやる','絶対','ぜったい','前向き','まえむき','ポジティブ','燃えて','もえて','奮起','ふんき','気力','きりょく','士気','ファイト','立ち上が','たちあが','諦めない','あきらめない','踏ん張','ふんば','粘'],
+};
+
+function detectMood(text) {
+  const scores = { sad:0, happy:0, dark:0, angry:0, energetic:0 };
+  for (const [mood, words] of Object.entries(KW))
+    for (const w of words) if (text.includes(w)) scores[mood]++;
+  const max = Math.max(...Object.values(scores));
+  return max === 0 ? 'neutral' : Object.keys(scores).find(k => scores[k] === max);
+}
+
+function getSegment(text) {
+  const m = text.match(/でも[、,，]\s*([\s\S]+)/);
+  return m ? m[1] : text;
+}
+
+let currentMood = 'neutral';
+
+function applyTheme(mood) {
+  if (mood === currentMood) return;
+  currentMood = mood;
+  const t = THEMES[mood];
+  document.getElementById('paper').style.borderColor = t.border;
+  document.querySelectorAll('.paper-header,.paper-footer').forEach(el => {
+    el.style.background = t.hBg; el.style.borderColor = t.hBorder;
+  });
+  document.getElementById('mood-bar').style.background = t.bar;
+  document.getElementById('ruled-bg').style.backgroundImage =
+    `repeating-linear-gradient(to bottom, transparent, transparent 31px, ${t.line} 31px, ${t.line} 32px)`;
+  document.getElementById('textarea').style.color = t.ink;
+  document.getElementById('counter').style.color = t.accent;
+  document.querySelector('.date-block').style.color = t.accent;
+  const lbl = document.getElementById('mood-label');
+  lbl.textContent = t.label; lbl.style.background = t.lBg;
+  lbl.style.color = t.lColor; lbl.style.opacity = t.label ? '1' : '0';
+}
+applyTheme('neutral'); currentMood = 'neutral';
+
+/* ── 入力 ── */
+const textarea = document.getElementById('textarea');
+const counter  = document.getElementById('counter');
+const sendBtn  = document.getElementById('send-btn');
+const burnBtn  = document.getElementById('burn-btn');
+const MAX = 500;
+let moodTimer = null;
+
+textarea.addEventListener('input', () => {
+  const text = textarea.value, len = text.length;
+  counter.textContent = len + ' / ' + MAX;
+  counter.classList.toggle('over', len > MAX);
+  const disabled = len === 0 || len > MAX;
+  sendBtn.disabled = disabled; burnBtn.disabled = disabled;
+  clearTimeout(moodTimer);
+  if (len < 8) { currentMood = '__'; applyTheme('neutral'); return; }
+  moodTimer = setTimeout(() => {
+    applyTheme(detectMood(/でも[、,，]/.test(text) ? getSegment(text) : text));
+  }, 600);
+});
+
+/* ── ツバメ ── */
+function makeSwallow(t) {
+  const barColor = t.bar !== 'transparent' ? t.bar : '#9ab';
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;';
+
+  const sw = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  sw.setAttribute('width','80'); sw.setAttribute('height','50'); sw.setAttribute('viewBox','0 0 80 50');
+  sw.style.display = 'block';
+  sw.innerHTML = `
+    <style>
+      .sw-lwing{animation:swLW 0.28s ease-in-out infinite alternate;transform-origin:38px 22px}
+      .sw-rwing{animation:swRW 0.28s ease-in-out infinite alternate;transform-origin:42px 22px}
+      @keyframes swLW{from{transform:rotate(-22deg)}to{transform:rotate(10deg)}}
+      @keyframes swRW{from{transform:rotate(22deg)}to{transform:rotate(-10deg)}}
+    </style>
+    <ellipse cx="40" cy="24" rx="12" ry="5.5" fill="#1a1a2e"/>
+    <ellipse cx="30" cy="22" rx="6" ry="5" fill="#1a1a2e"/>
+    <ellipse cx="30" cy="25" rx="3.5" ry="2.5" fill="#c0392b"/>
+    <path d="M24 22 L19 21 L24 24Z" fill="#555"/>
+    <circle cx="28" cy="20.5" r="1.4" fill="#fff"/>
+    <circle cx="28" cy="20.5" r="0.7" fill="#111"/>
+    <path class="sw-lwing" d="M38 22 Q28 8 14 12 Q22 20 38 26Z" fill="#1a1a2e"/>
+    <path class="sw-rwing" d="M42 22 Q52 8 66 12 Q58 20 42 26Z" fill="#1a1a2e"/>
+    <path d="M52 24 Q60 32 58 40 L52 30 L46 40 Q44 32 52 24Z" fill="#1a1a2e"/>
+    <line x1="38" y1="29" x2="36" y2="36" stroke="#888" stroke-width="0.9"/>
+    <line x1="42" y1="29" x2="44" y2="36" stroke="#888" stroke-width="0.9"/>
+  `;
+
+  const str = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  str.setAttribute('width','6'); str.setAttribute('height','22'); str.setAttribute('viewBox','0 0 6 22');
+  str.innerHTML = `<path d="M3 0 Q1 8 3 14 Q5 18 3 22" fill="none" stroke="#bbb" stroke-width="0.8"/>`;
+
+  const env = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  env.setAttribute('width','96'); env.setAttribute('height','68'); env.setAttribute('viewBox','0 0 96 68');
+  env.style.display = 'block';
+  env.innerHTML = `
+    <rect x="1" y="10" width="94" height="56" rx="2" fill="#fff" stroke="${t.border}" stroke-width="1"/>
+    <path d="M1 12 L48 42 L95 12" fill="#fafafa" stroke="${t.border}" stroke-width="0.7"/>
+    <line x1="1" y1="66" x2="48" y2="40" stroke="${t.border}" stroke-width="0.5"/>
+    <line x1="95" y1="66" x2="48" y2="40" stroke="${t.border}" stroke-width="0.5"/>
+    <rect x="34" y="1" width="28" height="18" rx="1.5" fill="#fafafa" stroke="${t.border}" stroke-width="0.7"/>
+    <rect x="38" y="4" width="20" height="11" rx="1" fill="${barColor}" opacity="0.38"/>
+  `;
+
+  wrap.appendChild(sw); wrap.appendChild(str); wrap.appendChild(env);
+  return wrap;
+}
+
+/* ── 投函 ── */
+sendBtn.addEventListener('click', () => {
+  if (!textarea.value.trim()) return;
+  sendBtn.disabled = true; burnBtn.disabled = true;
+  const paper = document.getElementById('paper');
+  const rect  = paper.getBoundingClientRect();
+  const t = THEMES[currentMood] || THEMES.neutral;
+
+  const scene = document.createElement('div');
+  scene.className = 'bird-scene';
+  scene.style.left = (rect.left + rect.width/2 - 48) + 'px';
+  scene.style.top  = (rect.top  + rect.height * 0.25) + 'px';
+  scene.appendChild(makeSwallow(t));
+  document.getElementById('bird-stage').appendChild(scene);
+
+  setTimeout(() => {
+    paper.style.display = 'none';
+    document.getElementById('done-msg').innerHTML =
+      `今日の言葉は、<br>ツバメに乗って旅立ちました。<br><span style="font-size:13px;opacity:0.55">開封予定日：${fy}年${mo}月${d}日</span>`;
+    document.getElementById('done').style.display = 'block';
+  }, 1900);
+  setTimeout(() => { document.getElementById('bird-stage').innerHTML = ''; }, 3000);
+});
+
+/* ── 燃やす ── */
+burnBtn.addEventListener('click', () => {
+  if (!textarea.value.trim()) return;
+  sendBtn.disabled = true; burnBtn.disabled = true;
+
+  const paper   = document.getElementById('paper');
+  const rect    = paper.getBoundingClientRect();
+  const overlay = document.getElementById('overlay');
+  const cx = rect.left + rect.width  / 2;
+  const cy = rect.top  + rect.height / 2;
+
+  const flash = document.createElement('div');
+  flash.className = 'magic-flash';
+  flash.style.cssText = `width:180px;height:180px;left:${cx-90}px;top:${cy-90}px;`;
+  overlay.appendChild(flash);
+
+  const flameConfigs = [
+    { w:38, h:90, ox:-18, oy:-45, color:'#ff6600', delay:0  },
+    { w:28, h:70, ox:8,   oy:-35, color:'#ff9900', delay:40 },
+    { w:22, h:55, ox:-38, oy:-28, color:'#ffcc00', delay:20 },
+    { w:20, h:50, ox:30,  oy:-25, color:'#ff4400', delay:60 },
+    { w:16, h:44, ox:0,   oy:-55, color:'#ffee00', delay:30 },
+  ];
+  flameConfigs.forEach(({ w, h, ox, oy, color, delay }) => {
+    setTimeout(() => {
+      const fl = document.createElement('div');
+      fl.className = 'magic-flame';
+      fl.style.cssText = `width:${w}px;height:${h}px;left:${cx+ox-w/2}px;top:${cy+oy}px;
+        background:linear-gradient(to top,${color},#ffee00 60%,transparent 100%);
+        filter:blur(2px);animation-duration:0.65s;animation-delay:${delay}ms;`;
+      overlay.appendChild(fl);
+      setTimeout(() => fl.remove(), 750 + delay);
+    }, delay);
+  });
+
+  const sparkColors = ['#ff6600','#ffaa00','#ffee00','#fff'];
+  for (let i = 0; i < 16; i++) {
+    setTimeout(() => {
+      const angle = (i/16)*Math.PI*2;
+      const dist  = 60 + Math.random()*60;
+      const sp = document.createElement('div');
+      sp.className = 'magic-spark';
+      sp.style.cssText = `left:${cx+Math.cos(angle)*8}px;top:${cy+Math.sin(angle)*8}px;
+        background:${sparkColors[Math.floor(Math.random()*sparkColors.length)]};
+        --sx:${Math.cos(angle)*dist}px;--sy:${Math.sin(angle)*dist}px;
+        animation-duration:${0.35+Math.random()*0.25}s;
+        width:${2+Math.random()*3}px;height:${2+Math.random()*3}px;`;
+      overlay.appendChild(sp);
+      setTimeout(() => sp.remove(), 700);
+    }, Math.random()*80);
+  }
+
+  for (let i = 0; i < 4; i++) {
+    setTimeout(() => {
+      const sm = document.createElement('div');
+      sm.className = 'magic-smoke';
+      const size = 40 + Math.random()*40;
+      sm.style.cssText = `width:${size}px;height:${size}px;
+        left:${cx+(Math.random()-0.5)*50-size/2}px;top:${cy-20}px;
+        animation-duration:${0.9+Math.random()*0.4}s;`;
+      overlay.appendChild(sm);
+      setTimeout(() => sm.remove(), 1300);
+    }, 200 + i*60);
+  }
+
+  paper.classList.add('vanishing');
+
+  setTimeout(() => {
+    paper.classList.remove('vanishing');
+    paper.style.display = 'none';
+    overlay.innerHTML = '';
+    document.getElementById('done-icon').style.display = 'none';
+    document.getElementById('done-msg').innerHTML =
+      `言葉は、煙とともに消えました。<br>それでいい。<br><span style="font-size:13px;opacity:0.55">書いた、ということだけが残ります。</span>`;
+    document.getElementById('done').style.display = 'block';
+  }, 1100);
+});
+
+/* ── もう一通 ── */
+document.getElementById('restart-btn').addEventListener('click', () => {
+  textarea.value = '';
+  counter.textContent = '0 / 500';
+  sendBtn.disabled = true; burnBtn.disabled = true;
+  currentMood = '__'; applyTheme('neutral');
+  document.getElementById('done').style.display = 'none';
+  document.getElementById('done-icon').style.display = 'block';
+  const paper = document.getElementById('paper');
+  paper.style.display = ''; paper.classList.remove('vanishing'); paper.style.opacity = '';
+  document.getElementById('overlay').innerHTML = '';
+  document.getElementById('bird-stage').innerHTML = '';
+});
+</script>
+</body>
+</html>
